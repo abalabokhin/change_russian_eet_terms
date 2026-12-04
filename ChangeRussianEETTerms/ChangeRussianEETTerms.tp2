@@ -2,9 +2,23 @@ BACKUP ~ChangeRussianEETTerms/backup~
 
 AUTHOR ~p_zombie, paladin84 and klichko86~
 
-VERSION ~0.11~
+VERSION ~0.12~
+
+ALWAYS
+// WBB - variable for the beginning of the word, cause \b doesn't work with unicode. Do not forget that it
+// creates additional () pair for replaces.
+OUTER_SPRINT ~WBB~ ~\(^\|…\|«\|»\|[-() \*!\?.,:;'"]\)~
+// WBE - the same for the end of the words.
+OUTER_SPRINT ~WBE~ ~\($\|…\|«\|»\|[-() \*!\?.,:;'"]\)~
+// CYR - any Cyrillic letter. WeiDU regexes match bytes, so a multi-byte letter must never go inside [...];
+// list letters as \| alternatives instead. It creates an additional () pair for replaces too.
+OUTER_SPRINT ~CYR~ ~\(А\|Б\|В\|Г\|Д\|Е\|Ё\|Ж\|З\|И\|Й\|К\|Л\|М\|Н\|О\|П\|Р\|С\|Т\|У\|Ф\|Х\|Ц\|Ч\|Ш\|Щ\|Ъ\|Ы\|Ь\|Э\|Ю\|Я\|а\|б\|в\|г\|д\|е\|ё\|ж\|з\|и\|й\|к\|л\|м\|н\|о\|п\|р\|с\|т\|у\|ф\|х\|ц\|ч\|ш\|щ\|ъ\|ы\|ь\|э\|ю\|я\)~
+INCLUDE ~ChangeRussianEETTerms/lib/ru_quotes.tpa~
+END
 
 BEGIN ~Change names from Si1ver BG2EE Russian translation to confirmed EET names~
+DESIGNATED 0
+LABEL ~ChangeRussianEETTerms-Si1verToEET~
 
 /*
 OUTER_PATCH_SAVE x ~Тай)ла ?Тай? ...*Тай! хватай! !тайцы…? -Таем- «тайцами. болтай "таец" «тайкой» запертая .Тай~ BEGIN
@@ -13,12 +27,6 @@ REPLACE_TEXTUALLY CASE_SENSITIVE ~\(^\|…\|«\|»\|[-() \*!\?.,:;'"]\)Та\(е\
 END
 PRINT ~%x%~
 */
-// WBB - variable for the beginning of the word, cause \b doesn't work with unicode. Do not forget that it
-// creates additional () pair for replaces.
-OUTER_SPRINT ~WBB~ ~\(^\|…\|«\|»\|[-() \*!\?.,:;'"]\)~
-// WBE - the same for the end of the words.
-OUTER_SPRINT ~WBE~ ~\($\|…\|«\|»\|[-() \*!\?.,:;'"]\)~
-
 ALTER_TLK BEGIN
 
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(п\|П\)\(обережь\(е\|ем\|я\|ю\)\) \(М\|м\)еч\(а\|ей\)~ ~П\2 Меча~
@@ -27,8 +35,8 @@ REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Д\|д\)\(олин\(а\|ы\|е\|у\|ой\)\)
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(М\|м\)алхоранд~ ~\1улхоранд~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~%WBB%\(Т\|т\)а\(ек\|ец\|йка\|йкам\|йками\|йках\|йке\|йки\|йкой\|йкою\|йку\|йская\|йские\|йский\|йским\|йскими\|йских\|йского\|йское\|йской\|йском\|йскому\|йскою\|йскую\|йца\|йцам\|йцами\|йцах\|йце\|йцев\|йцем\|йцу\|йцы\)%WBE%~ ~\1\2э\3\4~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~%WBB%Та\(е\|ем\|й\|ю\|я\)%WBE%~ ~\1Тэ\2\3~
-REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Т\|т\)\еневы\(е\|х\|м\|ми\) \(Д\|д\)руид\(ы\|ов\|ам\|ами\|ах\)~ ~Теневы\2 Друид\4~
-REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Т\|т\)\еневы\(е\|х\|м\|ми\) \(В\|в\)ор\(ы\|ов\|ам\|ами\|ах\)~ ~Теневы\2 Вор\4~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Т\|т\)еневы\(е\|х\|м\|ми\) \(Д\|д\)руид\(ы\|ов\|ам\|ами\|ах\)~ ~Теневы\2 Друид\4~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Т\|т\)еневы\(е\|х\|м\|ми\) \(В\|в\)ор\(ы\|ов\|ам\|ами\|ах\)~ ~Теневы\2 Вор\4~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(М\|м\)ор\(е\|ем\|я\|ю\) \(М\|м\)еч\(а\|ей\)~ ~Мор\2 Мечей~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Аянтис~ ~Аджантис~
 
@@ -55,7 +63,7 @@ REPLACE_TEXTUALLY CASE_SENSITIVE ~\(П\|п\)редпустынны\(е\|х\|м\|
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(З\|з\)емны\(е\|х\|м\|ми\) \(Г\|г\)ор\(\|ы\|ам\|ами\|ах\)~ ~Гор\4 Земной Опоры~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Г\|г\)ор\(\|ы\|ам\|ами\|ах\) \(З\|з\)аставы \(Г\|г\)ноллов~ ~Гор\2 Гнольего Дозора~
 
-REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Р\|р\)авнин\(а\|ы\|е\|у\|ой\) \(Г\|г\)игантов~ ~Равнин\2 Великанов~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Р\|р\)авнин\(а\|ы\|е\|у\|ой\|ою\) \(Г\|г\)игантов~ ~Равнин\2 Великанов~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~%WBB%Антер\(\|а\|у\|ом\|е\)%WBE%~ ~\1Унтер\2\3~
 
 REPLACE_TEXTUALLY CASE_SENSITIVE ~(Призывание)~ ~(Вызывание)~
@@ -67,12 +75,14 @@ REPLACE_TEXTUALLY CASE_SENSITIVE ~холм\(ы\|ов\|ам\|ами\|ах\) Ум�
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Белот~ ~Баэлот~
 END
 
-BEGIN ~Change popular mistakes in translations of Russian modes to confirmed EET names~
+BEGIN ~Change popular mistakes in translations of Russian mods to confirmed EET names~
+DESIGNATED 1
+LABEL ~ChangeRussianEETTerms-ModMistakesToEET~
 
 ALTER_TLK BEGIN
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Иреникус~ ~Айреникус~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Кэндлкип~ ~Кендлкип~
-REPLACE_TEXTUALLY CASE_SENSITIVE ~Аскатла~ ~Аткатла~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~Аскатл~ ~Аткатл~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Горион~ ~Горайон~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Кхалид~ ~Халид~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Эл\(\|ь\)минст\(е\|э\)р~ ~Элминстер~
@@ -84,14 +94,109 @@ REPLACE_TEXTUALLY CASE_SENSITIVE ~Сирик~ ~Цирик~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(К\|Х\|Кх\)ел\(\|ь\)бен~ ~Хелбен~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Арунсун~ ~Арунсан~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(М\|м\)ор\(е\|я\|ю\|ем\) \(П\|п\)авших \(З\|з\)в\(е\|ё\)зд~ ~Мор\2 Упавших Звёзд~
-REPLACE_TEXTUALLY CASE_SENSITIVE ~\(о\|О\)\(рден\(\|а\|у\|е\|ом\)\) \(C\|c\)ияющего \(С\|с\)ердца~ ~О\2 Лучезарного Сердца~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(о\|О\)\(рден\(\|а\|у\|е\|ом\)\) \(С\|с\)ияющего \(С\|с\)ердца~ ~О\2 Лучезарного Сердца~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Хельм~ ~Хелм~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Х\|х\)ельмит~ ~\1елмит~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Лолс~ ~Лолт~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Д\|д\)ворф~ ~\1варф~
-REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Д\|д\)ворф~ ~\1варф~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Квэйл~ ~Квейл~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Элтан~ ~Эльтан~
 REPLACE_TEXTUALLY CASE_SENSITIVE ~Фел\(\|ь\)дпост~ ~Фельдепост~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~Бальдур~ ~Балдур~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(Э\|э\)вераск~ ~\1вереск~
 
+END
+
+// Typography components. WeiDU regexes match bytes, not letters: a multi-byte character (Cyrillic, —, –, …, «, », •)
+// must never go inside [...], only into \| alternatives. Use %CYR% for "any Cyrillic letter".
+
+BEGIN ~Typography: punctuation and spaces (...? -> ?.., no space before ,.!?:;, a space after ,;:)~
+DESIGNATED 2
+LABEL ~ChangeRussianEETTerms-Punctuation~
+
+ALTER_TLK BEGIN
+// Patterns that start with %CYR% are slow, so each one runs only on strings where a cheap check finds a candidate.
+
+// No space before , ! ? : ; when a letter, digit, closing bracket or quote, or an ellipsis comes before:
+// "Ну , ладно" -> "Ну, ладно", "почему... ?" -> "почему...?".
+// After other punctuation the space stays: "Ты - !", "Зона действия: ?", "::текст:: ::текст::".
+COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~ [,!?:;]~ crt_n
+PATCH_IF crt_n > 0 BEGIN
+  REPLACE_TEXTUALLY CASE_SENSITIVE ~\(%CYR%\|[A-Za-z0-9).*>"']\|»\|…\)[ ]+\([,!?:;]\)~ ~\1\3~
+END
+// No space before a final period: only when a space, line end or quote follows, so ".itm" or ".5" stay.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\([^ %WNL%%LNL%%MNL%.,!?:;-]\)[ ]+\.\($\|[ %WNL%%LNL%%MNL%"]\|»\)~ ~\1.\2~
+// No space before an ellipsis that ends a word: "Я ... не знаю" -> "Я... не знаю".
+// An ellipsis that starts a word keeps its space: "— ...и тогда".
+COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~ \(\.\.\.\|…\)~ crt_n
+PATCH_IF crt_n > 0 BEGIN
+  REPLACE_TEXTUALLY CASE_SENSITIVE ~\(%CYR%\|[A-Za-z0-9)"*>]\|»\)[ ]+\(\.\.\.\|…\)\($\|[ %WNL%%LNL%%MNL%,.!?:;)"]\|»\)~ ~\1\3\4~
+END
+// An ellipsis before ? or ! goes after the mark, the Russian way: Что...? -> Что?.., Да...! -> Да!..
+// Both marks are handled first, or "Что...?!" would become "Что?..!". Runs after the space fixes, so
+// "почему... ?" ends up as "почему?..". Left alone when more ? or ! follow: "утечка...???".
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(\.\.\.+\|…\)\(\?!\|!\?\)\($\|[^?!]\)~ ~?!..\3~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(\.\.\.+\|…\)\?\($\|[^?!]\)~ ~?..\2~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(\.\.\.+\|…\)!\($\|[^?!]\)~ ~!..\2~
+// Four dots or more -> three.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\.\.\.\.+~ ~...~
+// A space after , and ; before a letter. Digits are left alone: 1,5.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\([,;]\)\(%CYR%\|[A-Za-z]\)~ ~\1 \2~
+// A space after : before a Russian letter or «, when a letter, digit or closing character comes before the colon:
+// "надпись:«Вход»" -> "надпись: «Вход»". Left alone: 12:30, "::текст::", ":Фигура" at the start of a line.
+COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~:\(%CYR%\|«\)~ crt_n
+PATCH_IF crt_n > 0 BEGIN
+  REPLACE_TEXTUALLY CASE_SENSITIVE ~\(%CYR%\|[A-Za-z0-9)"']\|»\):\(%CYR%\|«\)~ ~\1: \3~
+END
+END
+
+BEGIN ~Typography: dashes (an em dash for list items and lines of dialogue, " - " and " -- " -> " — ")~
+DESIGNATED 3
+LABEL ~ChangeRussianEETTerms-Dashes~
+
+ALTER_TLK BEGIN
+// A line that starts with -, – or • and a space is a list item or a line of dialogue; both take "— " in Russian.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~^\(-\|–\|•\)[ ]+~ ~— ~
+// A hyphen with spaces around it is a dash, except between digits: "1d8 - 1" is a minus.
+// Run twice: back-to-back matches such as "а - б - в" overlap.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\([^0-9]\)[ ]+--?[ ]+\([^0-9]\)~ ~\1 — \2~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\([^0-9]\)[ ]+--?[ ]+\([^0-9]\)~ ~\1 — \2~
+END
+
+BEGIN ~Ellipsis as three dots: … -> ...~
+DESIGNATED 4
+LABEL ~ChangeRussianEETTerms-EllipsisDots~
+SUBCOMPONENT ~Typography: ellipsis style~
+
+ALTER_TLK BEGIN
+REPLACE_TEXTUALLY CASE_SENSITIVE ~…~ ~...~
+END
+
+BEGIN ~Ellipsis as one character: ... -> … (exactly three dots; ?.. and !.. stay)~
+DESIGNATED 5
+LABEL ~ChangeRussianEETTerms-EllipsisChar~
+SUBCOMPONENT ~Typography: ellipsis style~
+
+ALTER_TLK BEGIN
+// Run twice: in "а...б...в" the two matches share the letter between them.
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(^\|[^.]\)\.\.\.\($\|[^.]\)~ ~\1…\2~
+REPLACE_TEXTUALLY CASE_SENSITIVE ~\(^\|[^.]\)\.\.\.\($\|[^.]\)~ ~\1…\2~
+END
+
+BEGIN ~Russian quotes: "..." -> «...», nested quotes -> „...“~
+DESIGNATED 6
+LABEL ~ChangeRussianEETTerms-QuotesRussian~
+SUBCOMPONENT ~Typography: quotes~
+
+ALTER_TLK BEGIN
+LPF ru_quotes END
+END
+
+BEGIN ~Straight quotes: «», „“ and “” -> "~
+DESIGNATED 7
+LABEL ~ChangeRussianEETTerms-QuotesStraight~
+SUBCOMPONENT ~Typography: quotes~
+
+ALTER_TLK BEGIN
+REPLACE_TEXTUALLY CASE_SENSITIVE ~«\|»\|„\|“\|”~ ~"~
 END

@@ -1,0 +1,108 @@
+// Straight quotes "..." -> «...», nested -> „...“. The algorithm is described in review/REVIEW.md, sections 5.2 and 5.6.
+// It runs on one TLK string at a time, as a patch inside ALTER_TLK:
+//     ALTER_TLK BEGIN LPF ru_quotes END END
+// WeiDU regexes match bytes, so multi-byte characters (Cyrillic, «, », —, …) appear only as \| alternatives,
+// never inside [...].
+DEFINE_PATCH_FUNCTION ru_quotes BEGIN
+  COUNT_REGEXP_INSTANCES CASE_SENSITIVE EXACT_MATCH ~"~ rq_n
+  PATCH_IF rq_n > 0 BEGIN
+    SPRINT rq_cyr ~\(А\|Б\|В\|Г\|Д\|Е\|Ё\|Ж\|З\|И\|Й\|К\|Л\|М\|Н\|О\|П\|Р\|С\|Т\|У\|Ф\|Х\|Ц\|Ч\|Ш\|Щ\|Ъ\|Ы\|Ь\|Э\|Ю\|Я\|а\|б\|в\|г\|д\|е\|ё\|ж\|з\|и\|й\|к\|л\|м\|н\|о\|п\|р\|с\|т\|у\|ф\|х\|ц\|ч\|ш\|щ\|ъ\|ы\|ь\|э\|ю\|я\)~
+    COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~%rq_cyr%~ rq_ncyr
+    COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~[A-Za-z_]("~ rq_ncode
+    COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~%[A-Za-z_][A-Za-z0-9_]*%~ rq_nvar
+    SET rq_ncode += rq_nvar
+    // skip strings with no Russian (credits, untranslated mods), code such as Global("X","LOCALS",0),
+    // and %NAME% patterns: WeiDU would substitute them as variables when the string is written back
+    PATCH_IF rq_ncyr > 0 AND rq_ncode = 0 BEGIN
+      READ_ASCII 0 rq_orig (BUFFER_LENGTH)
+      SET rq_ok = 1
+      INNER_PATCH_SAVE rq_res ~%rq_orig%~ BEGIN
+        PATCH_IF rq_n = 2 BEGIN
+          // exactly two quotes: pair them whatever the spacing, unless only blanks stand between them
+          COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~"[ %WNL%%LNL%%MNL%]*"~ rq_empty
+          PATCH_IF rq_empty > 0 BEGIN
+            SET rq_ok = 0
+          END ELSE BEGIN
+            REPLACE_TEXTUALLY CASE_SENSITIVE ~"\([^"]*\)"~ ~«\1»~
+          END
+        END ELSE BEGIN
+          // more than two: decide each quote by its neighbours
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~\(^\|[ %WNL%%LNL%%MNL%(-]\|—\|«\)"\([^" %WNL%%LNL%%MNL%]\)~ ~\1«\2~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~\([.,!?;:*[]\|…\)"\(%rq_cyr%\|[A-Za-z0-9<]\)~ ~\1«\2~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~\([^ %WNL%%LNL%%MNL%]\)"\($\|[] %WNL%%LNL%%MNL%.,!?;:)"*'-]\|»\|—\|…\)~ ~\1»\2~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~\([^ %WNL%%LNL%%MNL%]\)"\($\|[] %WNL%%LNL%%MNL%.,!?;:)"*'-]\|»\|—\|…\)~ ~\1»\2~
+          COUNT_REGEXP_INSTANCES CASE_SENSITIVE EXACT_MATCH ~"~ rq_left
+          PATCH_IF rq_left > 0 BEGIN
+            PATCH_IF (rq_n MODULO 2) = 1 BEGIN
+              SET rq_ok = 0
+            END ELSE BEGIN
+              // fallback: start again from the original and pair the quotes in order (1-2, 3-4, ...)
+              DELETE_BYTES 0 BUFFER_LENGTH
+              INSERT_BYTES 0 (STRING_LENGTH ~%rq_orig%~)
+              WRITE_ASCIIE 0 ~%rq_orig%~
+              REPLACE_TEXTUALLY CASE_SENSITIVE ~"\([^"]*\)"~ ~«\1»~
+              // undo it if a quote ends up on the wrong side of a word: слово« и / и »слово
+              COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~\(%rq_cyr%\|[A-Za-z0-9.,!?]\)«\([ %WNL%%LNL%%MNL%]\|$\)~ rq_bad1
+              COUNT_REGEXP_INSTANCES CASE_SENSITIVE ~\(^\|[ %WNL%%LNL%%MNL%]\)»\(%rq_cyr%\|[A-Za-z0-9]\)~ rq_bad2
+              PATCH_IF rq_bad1 > 0 OR rq_bad2 > 0 BEGIN SET rq_ok = 0 END
+            END
+          END
+        END
+        PATCH_IF rq_ok BEGIN
+          // spaces around the quotes: « текст » -> «текст», слово«текст»слово -> слово «текст» слово
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~«[ ]+~ ~«~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~[ ]+»~ ~»~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~\(%rq_cyr%\|[A-Za-z0-9]\)«~ ~\1 «~
+          REPLACE_TEXTUALLY CASE_SENSITIVE ~»\(%rq_cyr%\|[A-Za-z0-9]\)~ ~» \1~
+          // depth walk: check the pairing and write level 2 as „ “
+          // « = C2 AB, » = C2 BB, „ = E2 80 9E, “ = E2 80 9C
+          SET rq_depth = 0
+          SET rq_i = 0
+          SET rq_len = BUFFER_LENGTH   // BUFFER_LENGTH is not updated inside the loop after INSERT_BYTES
+          WHILE (rq_i + 1 < rq_len) AND rq_ok BEGIN
+            READ_BYTE rq_i rq_b1
+            READ_BYTE (rq_i + 1) rq_b2
+            PATCH_IF rq_b1 = 0xc2 AND rq_b2 = 0xab BEGIN
+              SET rq_depth = rq_depth + 1
+              PATCH_IF rq_depth > 2 BEGIN
+                SET rq_ok = 0
+              END ELSE PATCH_IF rq_depth = 2 BEGIN
+                DELETE_BYTES rq_i 2
+                INSERT_BYTES rq_i 3
+                SET rq_len = rq_len + 1
+                WRITE_BYTE rq_i 0xe2
+                WRITE_BYTE (rq_i + 1) 0x80
+                WRITE_BYTE (rq_i + 2) 0x9e
+                SET rq_i = rq_i + 2
+              END ELSE BEGIN
+                SET rq_i = rq_i + 1
+              END
+            END ELSE PATCH_IF rq_b1 = 0xc2 AND rq_b2 = 0xbb BEGIN
+              PATCH_IF rq_depth = 0 BEGIN
+                SET rq_ok = 0
+              END ELSE PATCH_IF rq_depth = 2 BEGIN
+                DELETE_BYTES rq_i 2
+                INSERT_BYTES rq_i 3
+                SET rq_len = rq_len + 1
+                WRITE_BYTE rq_i 0xe2
+                WRITE_BYTE (rq_i + 1) 0x80
+                WRITE_BYTE (rq_i + 2) 0x9c
+                SET rq_i = rq_i + 2
+              END ELSE BEGIN
+                SET rq_i = rq_i + 1
+              END
+              SET rq_depth = rq_depth - 1
+            END
+            SET rq_i = rq_i + 1
+          END
+          PATCH_IF rq_depth != 0 BEGIN SET rq_ok = 0 END
+        END
+      END
+      PATCH_IF rq_ok BEGIN
+        DELETE_BYTES 0 BUFFER_LENGTH
+        INSERT_BYTES 0 (STRING_LENGTH ~%rq_res%~)
+        WRITE_ASCIIE 0 ~%rq_res%~
+      END
+    END
+  END
+END
